@@ -2,6 +2,9 @@ plugins { id 'com.android.application' }
 android {
     namespace 'in.wtech.studio'
     compileSdk 35
+    buildTypes {
+        debug { applicationIdSuffix '.preview' }
+    }
     defaultConfig {
         applicationId 'in.wtech.studio'
         minSdk 23

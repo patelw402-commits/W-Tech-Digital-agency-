@@ -11,8 +11,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - uses: android-actions/setup-android@v3
-      - run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"'
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
@@ -21,3 +20,19 @@ jobs:
         with:
           name: W-Tech-Studio-Debug
           path: app/build/outputs/apk/debug/*.apk
+  preview:
+    needs: build
+    if: github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[publish preview]')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: W-Tech-Studio-Debug
+      - name: Publish test APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mv app-debug.apk WTech-Studio-Preview.apk
+          gh release create "preview-${GITHUB_RUN_NUMBER}" WTech-Studio-Preview.apk --target "$GITHUB_SHA" --repo "$GITHUB_REPOSITORY" --prerelease --title "W Tech Studio · Test APK" --notes "Installable Android preview of the Creative Studio catalogue. Debug-signed for testing."
