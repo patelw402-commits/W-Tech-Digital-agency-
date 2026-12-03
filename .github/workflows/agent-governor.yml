@@ -1,0 +1,24 @@
+name: Agent Governor APK
+on:
+  push:
+    branches: [agent-governor]
+    paths: ['governor/**', '.github/workflows/agent-governor.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - uses: gradle/actions/setup-gradle@v4
+        with: {gradle-version: '8.9'}
+      - run: gradle -p governor assembleDebug
+      - name: Verify signature and record OAuth registration fingerprint
+        run: |
+          cp governor/build/outputs/apk/debug/*.apk Agent-Governor.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs Agent-Governor.apk
+      - uses: actions/upload-artifact@v4
+        with: {name: Agent-Governor-APK, path: Agent-Governor.apk}

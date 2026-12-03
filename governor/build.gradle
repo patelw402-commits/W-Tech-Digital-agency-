@@ -1,0 +1,7 @@
+plugins { id 'com.android.application' version '8.7.3' }
+android {
+    namespace 'in.wtech.governor'
+    compileSdk 35
+    defaultConfig { applicationId 'in.wtech.governor'; minSdk 30; targetSdk 34; versionCode 1; versionName '1.0' }
+}
+dependencies { implementation 'com.google.android.gms:play-services-auth:21.3.0' }
