@@ -1,0 +1,41 @@
+name: Agent Governor device checks
+on:
+  push:
+    branches: [agent-governor]
+    paths: ['.github/workflows/governor-device-check.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  launch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Agent-Governor-APK
+          run-id: 47114029777
+          github-token: ${{ github.token }}
+      - name: Enable runner KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          disable-animations: true
+          script: |
+            adb install Agent-Governor.apk
+            adb shell am start -W -n in.wtech.governor/.Main | tee launch.txt
+            grep -q 'Status: ok' launch.txt
+            adb shell uiautomator dump /sdcard/ui.xml && adb pull /sdcard/ui.xml main.xml
+            grep -q 'Continue with ChatGPT' main.xml
+            grep -q 'Google से Gemini जोड़ें' main.xml
+            adb shell input swipe 500 1700 500 400 400
+            adb shell uiautomator dump /sdcard/ui.xml && adb pull /sdcard/ui.xml buttons.xml
+            python -c "import xml.etree.ElementTree as E,re,subprocess; n=next(n for n in E.parse('buttons.xml').iter('node') if n.get('text')=='काम शुरू करें'); x,y,r,b=map(int,re.findall(r'\d+',n.get('bounds'))); subprocess.check_call(['adb','shell','input','tap',str((x+r)//2),str((y+b)//2)])"
+            adb shell input swipe 500 400 500 1700 400
+            adb shell uiautomator dump /sdcard/ui.xml && adb pull /sdcard/ui.xml result.xml
+            grep -q 'खाता, Accessibility अनुमति, ऐप और कमांड चुनें' result.xml
