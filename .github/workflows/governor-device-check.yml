@@ -27,15 +27,16 @@ jobs:
           arch: x86_64
           disable-animations: true
           script: |
+            adb shell wm size 1080x2400
+            adb shell wm density 240
+            adb shell settings put secure show_ime_with_hard_keyboard 0
             adb install Agent-Governor.apk
             adb shell am start -W -n in.wtech.governor/.Main | tee launch.txt
             grep -q 'Status: ok' launch.txt
             adb shell uiautomator dump /sdcard/ui.xml && adb pull /sdcard/ui.xml main.xml
             grep -q 'Continue with ChatGPT' main.xml
             grep -q 'Google से Gemini जोड़ें' main.xml
-            adb shell input swipe 500 1700 500 400 400
             adb shell uiautomator dump /sdcard/ui.xml && adb pull /sdcard/ui.xml buttons.xml
             python -c "import xml.etree.ElementTree as E,re,subprocess; n=next(n for n in E.parse('buttons.xml').iter('node') if n.get('text')=='काम शुरू करें'); x,y,r,b=map(int,re.findall(r'\d+',n.get('bounds'))); subprocess.check_call(['adb','shell','input','tap',str((x+r)//2),str((y+b)//2)])"
-            adb shell input swipe 500 400 500 1700 400
             adb shell uiautomator dump /sdcard/ui.xml && adb pull /sdcard/ui.xml result.xml
             grep -q 'खाता, Accessibility अनुमति, ऐप और कमांड चुनें' result.xml
